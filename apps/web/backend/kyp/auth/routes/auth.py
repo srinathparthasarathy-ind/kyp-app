@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -155,14 +156,14 @@ async def refresh(body: RefreshRequest, db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Refresh token revoked or not found")
 
     rt.revoked = True
-    user_id = payload["sub"]
+    user_id = uuid.UUID(payload["sub"])
 
     # Determine role
     user = await db.scalar(select(User).where(User.id == user_id))
     role = user.role if user else "user"
 
-    new_access = create_access_token(user_id, role=role)
-    new_refresh = create_refresh_token(user_id)
+    new_access = create_access_token(str(user_id), role=role)
+    new_refresh = create_refresh_token(str(user_id))
 
     expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=settings.refresh_token_expire_days)
     new_rt = RefreshToken(user_id=user_id, token=new_refresh, expires_at=expires_at)
