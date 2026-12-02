@@ -1,7 +1,9 @@
 {
+  "functions": {
+    "api/index.py": { "includeFiles": "backend/**", "maxDuration": 60 }
+  },
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://kyp-api-gateway.onrender.com/:path*" },
-    { "source": "/uploads/:path*", "destination": "https://kyp-user-service.onrender.com/uploads/:path*" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }
