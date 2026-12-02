@@ -1,0 +1,154 @@
+version: "3.9"
+
+services:
+  # ─── Databases ───────────────────────────────────────────────────────────────
+  postgres-auth:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: kyp_auth
+      POSTGRES_USER: ${POSTGRES_USER:-kyp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kyp_secret}
+    volumes:
+      - pg_auth_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kyp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  postgres-users:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: kyp_users
+      POSTGRES_USER: ${POSTGRES_USER:-kyp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kyp_secret}
+    volumes:
+      - pg_users_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kyp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  postgres-assessments:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: kyp_assessments
+      POSTGRES_USER: ${POSTGRES_USER:-kyp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kyp_secret}
+    volumes:
+      - pg_assessments_data:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kyp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ─── Microservices ───────────────────────────────────────────────────────────
+  auth-service:
+    build: ./services/auth-service
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-kyp}:${POSTGRES_PASSWORD:-kyp_secret}@postgres-auth:5432/kyp_auth
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "8001:8000"
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./services/auth-service:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  user-service:
+    build: ./services/user-service
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-kyp}:${POSTGRES_PASSWORD:-kyp_secret}@postgres-users:5432/kyp_users
+      REDIS_URL: redis://redis:6379
+      AUTH_SERVICE_URL: http://auth-service:8000
+    ports:
+      - "8002:8000"
+    depends_on:
+      postgres-users:
+        condition: service_healthy
+    volumes:
+      - ./services/user-service:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  assessment-service:
+    build: ./services/assessment-service
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-kyp}:${POSTGRES_PASSWORD:-kyp_secret}@postgres-assessments:5432/kyp_assessments
+      REDIS_URL: redis://redis:6379
+      AUTH_SERVICE_URL: http://auth-service:8000
+    ports:
+      - "8003:8000"
+    depends_on:
+      postgres-assessments:
+        condition: service_healthy
+    volumes:
+      - ./services/assessment-service:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  notification-service:
+    build: ./services/notification-service
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379
+      AUTH_SERVICE_URL: http://auth-service:8000
+    ports:
+      - "8004:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./services/notification-service:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  api-gateway:
+    build: ./services/api-gateway
+    env_file: .env
+    environment:
+      AUTH_SERVICE_URL: http://auth-service:8000
+      USER_SERVICE_URL: http://user-service:8000
+      ASSESSMENT_SERVICE_URL: http://assessment-service:8000
+      NOTIFICATION_SERVICE_URL: http://notification-service:8000
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "8000:8000"
+    depends_on:
+      - auth-service
+      - user-service
+      - assessment-service
+      - notification-service
+    volumes:
+      - ./services/api-gateway:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  pg_auth_data:
+  pg_users_data:
+  pg_assessments_data:
+  redis_data:

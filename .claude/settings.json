@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(services/assessment-service/.venv/bin/python /private/tmp/claude-740374034/-Users-srparthasarathy-kyp-app/735138f8-3d18-43e5-98d1-bf7f8b0a5a46/scratchpad/drive.py)"
+    ]
+  }
+}
