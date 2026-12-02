@@ -2,6 +2,26 @@
   "functions": {
     "api/index.py": { "includeFiles": "backend/**", "maxDuration": 60 }
   },
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "kyp-admin.vercel.app" }],
+      "destination": "/admin/login",
+      "permanent": false
+    },
+    {
+      "source": "/login",
+      "has": [{ "type": "host", "value": "kyp-admin.vercel.app" }],
+      "destination": "/admin/login",
+      "permanent": false
+    },
+    {
+      "source": "/admin/:path*",
+      "has": [{ "type": "host", "value": "kyp-app.vercel.app" }],
+      "destination": "/login",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
