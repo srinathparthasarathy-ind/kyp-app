@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -14,6 +15,16 @@ class Settings(BaseSettings):
     # Anthropic API key for AI question generation
     # Set ANTHROPIC_API_KEY in your environment or in a .env file
     anthropic_api_key: str = ""
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalize_db_url(cls, v: str) -> str:
+        # Accept Neon/Render style URLs and convert them for SQLAlchemy + asyncpg.
+        if v.startswith(("postgres://", "postgresql://")):
+            v = "postgresql+asyncpg://" + v.split("://", 1)[1]
+        if v.startswith("postgresql+asyncpg://"):
+            v = v.replace("sslmode=", "ssl=").replace("&channel_binding=require", "").replace("channel_binding=require&", "")
+        return v
 
     class Config:
         env_file = ".env"
