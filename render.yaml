@@ -1,5 +1,10 @@
 # Render Blueprint: free-tier deploy of the KYP backend.
-# Databases: Neon (Postgres). Redis: Upstash. Set the sync:false values in the Render dashboard.
+# Databases: Neon (Postgres). Redis: Render Key Value (free). Set the sync:false values in the Render dashboard.
+keyvalue:
+  - name: kyp-redis
+    plan: free
+    ipAllowList: []   # internal connections only
+
 services:
   - type: web
     name: kyp-api-gateway
@@ -64,7 +69,11 @@ services:
     dockerfilePath: ./services/notification-service/Dockerfile
     healthCheckPath: /health
     envVars:
-      - { key: REDIS_URL, sync: false }      # Upstash
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: kyp-redis
+          property: connectionString
       - { key: AUTH_SERVICE_URL, value: "https://kyp-auth-service.onrender.com" }
       - { key: SMTP_HOST, sync: false }
       - { key: SMTP_PORT, sync: false }
