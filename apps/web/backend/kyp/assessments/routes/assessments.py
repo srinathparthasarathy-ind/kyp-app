@@ -243,7 +243,7 @@ async def submit_answer(
         )
         session.parameter_profile = profile
         session.status = "completed"
-        session.completed_at = datetime.now(timezone.utc)
+        session.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
         await db.commit()
         return NextQuestionResponse(question=None, done=True)
 

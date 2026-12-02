@@ -93,7 +93,7 @@ async def google_auth(body: GoogleAuthRequest, db: AsyncSession = Depends(get_db
     access_token = create_access_token(str(user.id), role=user.role)
     refresh_token_str = create_refresh_token(str(user.id))
 
-    expires_at = datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_expire_days)
+    expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=settings.refresh_token_expire_days)
     rt = RefreshToken(user_id=user.id, token=refresh_token_str, expires_at=expires_at)
     db.add(rt)
     await db.commit()
@@ -127,7 +127,7 @@ async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)):
     access_token = create_access_token(str(user.id), role=user.role)
     refresh_token_str = create_refresh_token(str(user.id))
 
-    expires_at = datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_expire_days)
+    expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=settings.refresh_token_expire_days)
     rt = RefreshToken(user_id=user.id, token=refresh_token_str, expires_at=expires_at)
     db.add(rt)
     await db.commit()
@@ -164,7 +164,7 @@ async def refresh(body: RefreshRequest, db: AsyncSession = Depends(get_db)):
     new_access = create_access_token(user_id, role=role)
     new_refresh = create_refresh_token(user_id)
 
-    expires_at = datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_expire_days)
+    expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=settings.refresh_token_expire_days)
     new_rt = RefreshToken(user_id=user_id, token=new_refresh, expires_at=expires_at)
     db.add(new_rt)
     await db.commit()
